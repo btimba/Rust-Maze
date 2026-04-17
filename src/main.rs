@@ -1,4 +1,5 @@
 use std::collections::HashSet;
+use std::{thread, time};
 
 fn main() {
    let mut maze = vec![
@@ -38,16 +39,19 @@ fn solve_maze(
    maze: &mut Vec<Vec<char>>,
    row: usize,
    col: usize,
-   visited: &mut HashSet<(usize, usize)>,
+   visited: &mut std::collections::HashSet<(usize, usize)>,
 ) -> bool {
    // stop if wall or visited
-   if maze[row][col] == '#' || visited.contains(&(row, col)) {
-         return false;
+   if row >= maze.len() || col >= maze[0].len() 
+   || maze[row][col] == '#' 
+   || visited.contains(&(row, col)) 
+   {
+      return false;
    }
 
    // Found the end
    if maze[row][col] == 'E' {
-         return true;
+      return true;
    }
 
    // Mark visited
@@ -55,37 +59,44 @@ fn solve_maze(
 
    //Mark the path
    if maze[row][col] != 'S' {
-         maze[row][col] = '.';
+      maze[row][col] = '*';
    }
+
+   //animation step
+   print!("\x1B[2J\x1B[1;1H"); // Clear screen
+   print_maze(maze);
+
+   thread::sleep(time::Duration::from_millis(200)); // Pause for animation
 
    let directions = [(1, 0), (0, 1), (-1, 0), (0, -1)];
 
-   for (dr, dc) in directions.iter() {
+   for (dr, dc) in directions{
          let new_row = row as isize + dr;
          let new_col = col as isize + dc;
 
          // Check boundaries and if the cell is not a wall and not visited
-         if new_row >= 0
-            && new_row < maze.len() as isize
-            && new_col >= 0
-            && new_col < maze[0].len() as isize
-           
-         {
-               if solve_maze
-               (maze, 
-               new_row as usize,
-               new_col as usize,
-               visited,
+         if new_row >= 0 && new_col >= 0 {
+
+            if solve_maze
+            (maze, 
+            new_row as usize,
+            new_col as usize,
+            visited,
             ) {
-                     return true;
-               }
-         }
+                  return true;
+            }
+      }
    }
 
-   // Backtrack unmark the path
+   // Backtrack unmark the path also for animation
    if maze[row][col] != 'S' {
-         maze[row][col] = ' ';
+      maze[row][col] = ' ';
    }
+
+   print!("\x1B[2J\x1B[1;1H"); // Clear screen
+   print_maze(maze);
+
+      thread::sleep(time::Duration::from_millis(200)); // Pause for animation
 
    false
 }
@@ -94,7 +105,14 @@ fn solve_maze(
 fn print_maze(maze: &Vec<Vec<char>>) {
    for row in maze {
          for &cell in row {
-               print!("{} ", cell);
+            match cell {
+                  'S' => print!("\x1B[32m{}\x1B[0m ", cell), // Green for Start
+                  'E' => print!("\x1B[31m{}\x1B[0m ", cell), // Red for End
+                  '#' => print!("\x1B[90m{}\x1B[0m ", cell), // Gray for Walls
+                  '*' => print!("\x1B[34m{}\x1B[0m ", cell), // Blue for Path
+                  _ => print!("{} ", cell), // Default for open paths
+            }
+              
          }
          println!();
    }
